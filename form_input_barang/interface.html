@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Input Katalog Barang</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-start justify-center py-10">
+  <div class="w-full max-w-3xl mx-4 space-y-6">
+    <h1 class="text-3xl font-bold text-center text-gray-800">Katalog Barang</h1>
+
+    <!-- Form Input -->
+    <div class="bg-white rounded-xl shadow-md p-6">
+      <form id="formBarang" class="space-y-4">
+        <div>
+          <label for="nama" class="block text-sm font-medium text-gray-700">Nama Barang</label>
+          <input type="text" id="nama" required
+            class="mt-1 block w-full rounded-lg border-gray-300 border px-3 py-2 shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+        <div>
+          <label for="harga" class="block text-sm font-medium text-gray-700">Harga (Rp)</label>
+          <input type="number" id="harga" required min="0"
+            class="mt-1 block w-full rounded-lg border-gray-300 border px-3 py-2 shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+        <div>
+          <label for="stok" class="block text-sm font-medium text-gray-700">Stok</label>
+          <input type="number" id="stok" required min="0"
+            class="mt-1 block w-full rounded-lg border-gray-300 border px-3 py-2 shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+        <div class="flex gap-3">
+          <button type="submit"
+            class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition font-medium">Tambah Barang</button>
+          <button type="button" id="btnReset"
+            class="bg-gray-500 text-white px-6 py-2 rounded-lg hover:bg-gray-600 transition font-medium">Reset</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Daftar Barang -->
+    <div class="bg-white rounded-xl shadow-md p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-semibold text-gray-800">Daftar Barang</h2>
+        <button id="btnHapusSemua"
+          class="bg-red-600 text-white px-4 py-1.5 rounded-lg hover:bg-red-700 transition text-sm font-medium">Hapus Semua</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b-2 border-gray-200">
+              <th class="py-2 px-3 text-gray-600 font-semibold text-sm">No</th>
+              <th class="py-2 px-3 text-gray-600 font-semibold text-sm">Nama Barang</th>
+              <th class="py-2 px-3 text-gray-600 font-semibold text-sm">Harga</th>
+              <th class="py-2 px-3 text-gray-600 font-semibold text-sm">Stok</th>
+              <th class="py-2 px-3 text-gray-600 font-semibold text-sm">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyBarang"></tbody>
+        </table>
+      </div>
+      <p id="emptyMsg" class="text-center text-gray-400 py-6 text-sm">Belum ada barang.</p>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'katalog_barang';
+    let dataBarang = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+    const form = document.getElementById('formBarang');
+    const tbody = document.getElementById('tbodyBarang');
+    const emptyMsg = document.getElementById('emptyMsg');
+    const btnHapusSemua = document.getElementById('btnHapusSemua');
+    const btnReset = document.getElementById('btnReset');
+
+    function simpan() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(dataBarang));
+    }
+
+    function formatHarga(angka) {
+      return 'Rp ' + angka.toLocaleString('id-ID');
+    }
+
+    function render() {
+      tbody.innerHTML = '';
+      if (dataBarang.length === 0) {
+        emptyMsg.classList.remove('hidden');
+        return;
+      }
+      emptyMsg.classList.add('hidden');
+      dataBarang.forEach((item, i) => {
+        const tr = document.createElement('tr');
+        tr.className = 'border-b border-gray-100 hover:bg-gray-50';
+        tr.innerHTML = `
+          <td class="py-2 px-3 text-sm">${i + 1}</td>
+          <td class="py-2 px-3 text-sm font-medium">${item.nama}</td>
+          <td class="py-2 px-3 text-sm">${formatHarga(item.harga)}</td>
+          <td class="py-2 px-3 text-sm">${item.stok}</td>
+          <td class="py-2 px-3 text-sm">
+            <button onclick="hapusItem(${i})" class="text-red-600 hover:text-red-800 text-xs font-medium">Hapus</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function hapusItem(index) {
+      dataBarang.splice(index, 1);
+      simpan();
+      render();
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nama = document.getElementById('nama').value.trim();
+      const harga = parseInt(document.getElementById('harga').value);
+      const stok = parseInt(document.getElementById('stok').value);
+
+      if (!nama || harga < 0 || stok < 0) return;
+
+      dataBarang.push({ nama, harga, stok });
+      simpan();
+      render();
+      form.reset();
+      document.getElementById('nama').focus();
+    });
+
+    btnReset.addEventListener('click', () => {
+      form.reset();
+      document.getElementById('nama').focus();
+    });
+
+    btnHapusSemua.addEventListener('click', () => {
+      if (dataBarang.length === 0) return;
+      if (confirm('Hapus semua barang?')) {
+        dataBarang = [];
+        simpan();
+        render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
